@@ -7,6 +7,19 @@
 <meta name="theme-color" content="#F2ECE1" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#16222A" media="(prefers-color-scheme: dark)">
 <title>어니언즈 &amp; 카리타스 음악연습실</title>
+<script>
+/* 단독 모드(?only=onionz, ?only=caritas 또는 onionz.html의 data-only)면 본문을 그리기 전에 먼저 표시를 바꾼다. */
+(function(){
+  try {
+    var m = /[?&]only=(onionz|caritas)(?:[&=]|$)/i.exec(window.location.search || "");
+    var only = m ? m[1].toLowerCase() : (document.documentElement.getAttribute("data-only") || "").toLowerCase();
+    if (only === "onionz" || only === "caritas") {
+      document.documentElement.setAttribute("data-only", only);
+      document.title = only === "onionz" ? "어니언즈 음악연습실" : "카리타스 음악연습실";
+    }
+  } catch (e) {}
+})();
+</script>
 <style>
 /*
   이 페이지가 될 수 있는 것 셋 —
@@ -1533,6 +1546,21 @@ html.lb-open body{position:fixed;left:0;right:0;width:100%}
   html{scroll-behavior:auto}
   *,*::before,*::after{transition-duration:.01ms !important;animation-duration:.01ms !important}
 }
+
+/* 단독 모드(?only=onionz / ?only=caritas): 다른 지점 UI와 문구는 그리기 전에 숨긴다. */
+html[data-only] .cover-pick,
+html[data-only] .branch-tabs,
+html[data-only] .branch-compare{display:none !important}
+html[data-only="onionz"] #cover-dwg-caritas,
+html[data-only="onionz"] #story,
+html[data-only="caritas"] #cover-dwg-onionz{display:none !important}
+html[data-only]:not(.only-ready) .cover-copy h1,
+html[data-only]:not(.only-ready) .cover-lede,
+html[data-only]:not(.only-ready) .cover-bar span:nth-child(2),
+html[data-only]:not(.only-ready) .cover-facts,
+html[data-only]:not(.only-ready) .section-head p,
+html[data-only]:not(.only-ready) .site-foot,
+html[data-only]:not(.only-ready) #cover-cap{visibility:hidden !important}
 </style>
 </head>
 <body>
@@ -2158,6 +2186,118 @@ html.lb-open body{position:fixed;left:0;right:0;width:100%}
     }
   };
 
+  /* ───────── 단독 모드(?only=onionz / ?only=caritas) ─────────
+     양도 링크처럼 한 지점만 보여야 할 때 쓴다. 지점 선택·전환 탭·비교표·다른 지점의 문구를
+     모두 걷어 내고 URL에 지정한 지점 하나만 남긴다. ?only= 없이 onionz.html은 data-only="onionz"로 읽는다. */
+  var ONLY_COPY = {
+    onionz: {
+      title: "어니언즈 음악연습실",
+      description: "인천 주안역 1번 출구 도보 3분, 지상 8층 중 4층 72평·16개실(창문방 10개) 음악연습실. 일반 연습실(비드럼) · 전 호실 긴 변 3.2m 이상 · 개별 에어컨 · 개인 샤워실.",
+      bar: "주안역 1번 출구 도보 3분 · 어니언즈",
+      h1: "어니언즈",
+      lede: "인천 주안역 1번 출구 도보 3분. 지상 8층 중 4층에 자리한 72평·16개실(창문방 10개) 음악연습실입니다. 일반 연습실(비드럼)로, 전 호실 긴 변 3.2m 이상 · 개별 에어컨 · 세스코 · 화재보험을 갖췄습니다.",
+      facts: ["2020년 1월", "16개실 · 창문방 10개", "주안역 1번 출구 도보 3분"],
+      studiosTitle: "호실 현황",
+      studiosIntro: "어니언즈는 인천 주안역 1번 출구 도보 3분, 지상 8층 중 4층에 있는 16개실(창문방 10개) 음악연습실입니다. 배치도나 요금표에서 방을 누르면 크기·창문·방음 특징·월 요금을 확인할 수 있습니다.",
+      footName: "어니언즈 음악연습실",
+      footLine: "인천 주안역 1번 출구 도보 3분 · 어니언즈(지상 8층 중 4층) 16개실 · 창문방 10개",
+      coverCap: "어니언즈 건물 단면 개념도 (지상 8층 중 4층) · 실제 구조와 다를 수 있습니다."
+    },
+    caritas: {
+      title: "카리타스 음악연습실",
+      description: "인천 주안역 도보 1분, 지상 4층 12개실(창문방 8개) 음악연습실. 대표가 진동 차단까지 직접 설계·시공한 드럼 및 올 파트 가능 스튜디오.",
+      bar: "주안역 도보 1분 · 카리타스",
+      h1: "카리타스",
+      lede: "인천 주안역 도보 1분. 진동 차단까지 대표가 직접 설계·시공한 지상 4층 스튜디오입니다. 드럼 및 올 파트가 가능한 12개실(창문방 8개) 음악연습실입니다.",
+      facts: ["2020년 1월", "12개실 · 창문방 8개", "주안역 도보 1분"],
+      studiosTitle: "호실 현황",
+      studiosIntro: "카리타스는 인천 주안역 도보 1분, 지상 4층에 있는 12개실(창문방 8개) 스튜디오입니다. 배치도나 요금표에서 방을 누르면 크기·창문·방음 특징·월 요금을 확인할 수 있습니다.",
+      footName: "카리타스 음악연습실",
+      footLine: "인천 주안역 도보 1분 · 카리타스(지상 4층) 12개실 · 창문방 8개",
+      coverCap: "카리타스 건물 단면 개념도 (지상 4층) · 실제 구조와 다를 수 있습니다.",
+      storyBody: "2020년 1월, 인천 주안역에 문을 열었습니다. 도보 1분 거리, 대표가 직접 설계·시공한 지상 4층 카리타스 음악연습실(12개실)입니다. 진동 차단까지 직접 설계한 드럼 및 올 파트 가능한 스튜디오로, 12개실 중 8개실이 창문방입니다.",
+      storyBranch: "총 12개실<small>창문방 8개</small>"
+    }
+  };
+
+  function requestedOnly(){
+    try {
+      var q = (window.location.search || "").replace(/^\?/, "").split("&");
+      for (var i = 0; i < q.length; i++) {
+        if (!q[i]) continue;
+        var kv = q[i].split("=");
+        var k = decodeURIComponent(kv[0] || "").toLowerCase();
+        var v = decodeURIComponent((kv.slice(1).join("=") || "").replace(/\+/g, " ")).toLowerCase().replace(/\s+/g, "");
+        if (k === "only" && (v === "onionz" || v === "caritas")) return v;
+      }
+    } catch (e) {}
+    var attr = (document.documentElement.getAttribute("data-only") || "").toLowerCase();
+    return (attr === "onionz" || attr === "caritas") ? attr : null;
+  }
+
+  function applyOnlyMode(only){
+    var c = ONLY_COPY[only];
+    if (!c) return;
+    document.documentElement.setAttribute("data-only", only);
+    document.title = c.title;
+    var meta = document.querySelector('meta[name="description"]');
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.setAttribute("name", "description");
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute("content", c.description);
+
+    function drop(sel){
+      Array.prototype.slice.call(document.querySelectorAll(sel)).forEach(function(el){
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+      });
+    }
+    drop(".cover-pick");
+    drop(".branch-tabs");
+    drop(".branch-compare");
+    drop(only === "onionz" ? "#cover-dwg-caritas" : "#cover-dwg-onionz");
+    if (only === "onionz") drop("#story");
+
+    var bar = document.querySelectorAll(".cover-bar span");
+    if (bar.length > 1) bar[1].textContent = c.bar;
+    var h1 = document.querySelector(".cover-copy h1");
+    if (h1) h1.textContent = c.h1;
+    var lede = document.querySelector(".cover-lede");
+    if (lede) lede.textContent = c.lede;
+    var facts = document.querySelectorAll(".cover-facts dd");
+    var factDts = document.querySelectorAll(".cover-facts dt");
+    for (var i = 0; i < facts.length && i < c.facts.length; i++) facts[i].textContent = c.facts[i];
+    if (factDts.length > 1) factDts[1].textContent = "규모";
+    var studiosTitle = document.getElementById("studios-title");
+    if (studiosTitle) studiosTitle.textContent = c.studiosTitle;
+    var introP = document.querySelector(".section-head p");
+    if (introP) introP.textContent = c.studiosIntro;
+    var fn = document.querySelector(".foot-name");
+    if (fn) fn.textContent = c.footName;
+    var fl = document.querySelector(".foot-line");
+    if (fl) fl.textContent = c.footLine;
+    var cap = document.getElementById("cover-cap");
+    if (cap) cap.textContent = c.coverCap;
+    var panel = document.getElementById("studio-panel");
+    if (panel) panel.setAttribute("aria-labelledby", "studios-title");
+
+    if (only === "caritas") {
+      var storyBody = document.querySelector(".story-body");
+      if (storyBody) storyBody.textContent = c.storyBody;
+      Array.prototype.forEach.call(document.querySelectorAll(".story-facts > div"), function(d){
+        var dt = d.querySelector("dt");
+        if (!dt) return;
+        if (dt.textContent === "지점") d.querySelector("dd").innerHTML = c.storyBranch;
+        if (dt.textContent === "어니언즈") d.parentNode.removeChild(d);
+      });
+    }
+    if (only === "onionz" && STUDIOS.onionz && STUDIOS.onionz.desc) {
+      STUDIOS.onionz.desc = STUDIOS.onionz.desc.replace(/카리타스처럼\s*/g, "");
+    }
+    document.documentElement.classList.add("only-ready");
+  }
+
   /* 스마트플레이스 등 외부 링크로 지점을 지정해 들어오면 그 지점을 먼저 연다.
      예: ?branch=caritas, ?branch=onionz, ?studio=caritas, ?studio=onionz, #caritas, #onionz */
   function requestedBranch(){
@@ -2179,11 +2319,16 @@ html.lb-open body{position:fixed;left:0;right:0;width:100%}
       return (pick === "caritas" || pick === "onionz") ? pick : null;
     } catch (e) { return null; }
   }
+  var ONLY = requestedOnly();
   var urlBranch = requestedBranch();
-  if (urlBranch) store.set("branch", urlBranch);
+  if (ONLY) {
+    applyOnlyMode(ONLY);
+  } else if (urlBranch) {
+    store.set("branch", urlBranch);
+  }
 
   var state = {
-    branch: urlBranch || (store.get("branch") === "onionz" ? "onionz" : "caritas"),
+    branch: ONLY || urlBranch || (store.get("branch") === "onionz" ? "onionz" : "caritas"),
     vacantOnly: store.get("vacantOnly") !== "0",
     selected: {
       caritas: store.get("sel.caritas"),
@@ -2249,6 +2394,11 @@ html.lb-open body{position:fixed;left:0;right:0;width:100%}
   }
 
   function renderTabs(){
+    if (ONLY) {
+      if (els.panel) els.panel.setAttribute("aria-labelledby", "studios-title");
+      renderCover();
+      return;
+    }
     els.tabs.forEach(function(tab){
       var key = tab.getAttribute("data-branch");
       var on = key === state.branch;
@@ -2658,8 +2808,10 @@ html.lb-open body{position:fixed;left:0;right:0;width:100%}
     var r = findRoom(b.key, state.selected[b.key]);
     if (!r) {
       els.bar1.textContent = "호실을 선택해 주세요";
-      els.bar2.textContent = "현재 입주 가능 " + (vacantCount("caritas") + vacantCount("onionz")) + "실 · 카리타스 " +
-        vacantCount("caritas") + " · 어니언즈 " + vacantCount("onionz");
+      els.bar2.textContent = ONLY
+        ? "현재 입주 가능 " + vacantCount(ONLY) + "실"
+        : "현재 입주 가능 " + (vacantCount("caritas") + vacantCount("onionz")) + "실 · 카리타스 " +
+          vacantCount("caritas") + " · 어니언즈 " + vacantCount("onionz");
       return;
     }
     var vacant = r.status === "vacant";
@@ -2724,6 +2876,7 @@ html.lb-open body{position:fixed;left:0;right:0;width:100%}
     return (where === "cover" ? "cover-tab-" : "tab-") + key;
   }
   function setBranch(key, moveFocus){
+    if (ONLY) return;
     if (!STUDIOS[key] || key === state.branch) {
       if (moveFocus) {
         var same = document.getElementById(tabIdFor(key, moveFocus === "cover" ? "cover" : ""));
