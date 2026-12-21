@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-wide data-only="onionz">
+<html lang="ko" data-wide data-only="onionz" data-transfer>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1569,6 +1569,19 @@ html[data-only]:not(.only-ready) .cover-facts,
 html[data-only]:not(.only-ready) .section-head p,
 html[data-only]:not(.only-ready) .site-foot,
 html[data-only]:not(.only-ready) #cover-cap{visibility:hidden !important}
+
+/* 양도 전용 모드(html[data-transfer], onionz.html): 월 요금과 호실별 입주 상태·공실 수를
+   표시하지 않고, 사진·16개실 배치도(크기·창문)·건물 단면도·공용시설·위치 안내만 보여준다. */
+html[data-transfer] .filter-row,
+html[data-transfer] .ledger,
+html[data-transfer] .sheet-price,
+html[data-transfer] .seal{display:none !important}
+html[data-transfer] .studio-lower{grid-template-columns:minmax(0,1fr);gap:0}
+html[data-transfer] .room-sheet{position:static}
+html[data-transfer] .sheet-specs{margin-top:16px;border-top:1px solid var(--rule)}
+html[data-transfer] .plan .room.is-transfer .room-rect{fill:var(--room-fill);stroke:var(--room-stroke)}
+html[data-transfer] .plan .room.is-transfer .room-no{fill:var(--room-ink)}
+html[data-transfer] .plan .room.is-transfer .room-sub{fill:var(--room-sub)}
 </style>
 </head>
 <body>
@@ -2066,6 +2079,9 @@ html[data-only]:not(.only-ready) #cover-cap{visibility:hidden !important}
 (function(){
   "use strict";
 
+  /* onionz.html(양도 전용)은 data-transfer 속성을 달고 있어 월 요금·호실별 입주 상태를 그리지 않는다. */
+  var TRANSFER = document.documentElement.hasAttribute("data-transfer");
+
   var STUDIOS = {
     caritas: {
       key: "caritas",
@@ -2207,6 +2223,7 @@ html[data-only]:not(.only-ready) #cover-cap{visibility:hidden !important}
       facts: ["2020년 1월", "16개실 · 창문방 10개", "주안역 1번 출구 도보 3분"],
       studiosTitle: "호실 현황",
       studiosIntro: "어니언즈는 인천 주안역 1번 출구 도보 3분, 지상 8층 중 4층에 있는 16개실(창문방 10개) 음악연습실입니다. 배치도나 요금표에서 방을 누르면 크기·창문·방음 특징·월 요금을 확인할 수 있습니다.",
+      studiosIntroTransfer: "어니언즈는 인천 주안역 1번 출구 도보 3분, 지상 8층 중 4층에 있는 16개실(창문방 10개) 음악연습실입니다. 배치도에서 방을 누르면 크기·창문·방음 특징·시설을 확인할 수 있습니다.",
       footName: "어니언즈 음악연습실",
       footLine: "인천 주안역 1번 출구 도보 3분 · 어니언즈(지상 8층 중 4층) 16개실 · 창문방 10개",
       coverCap: "어니언즈 건물 단면 개념도 (지상 8층 중 4층) · 실제 구조와 다를 수 있습니다."
@@ -2280,7 +2297,7 @@ html[data-only]:not(.only-ready) #cover-cap{visibility:hidden !important}
     var studiosTitle = document.getElementById("studios-title");
     if (studiosTitle) studiosTitle.textContent = c.studiosTitle;
     var introP = document.querySelector(".section-head p");
-    if (introP) introP.textContent = c.studiosIntro;
+    if (introP) introP.textContent = (TRANSFER && c.studiosIntroTransfer) ? c.studiosIntroTransfer : c.studiosIntro;
     var fn = document.querySelector(".foot-name");
     if (fn) fn.textContent = c.footName;
     var fl = document.querySelector(".foot-line");
@@ -2303,7 +2320,51 @@ html[data-only]:not(.only-ready) #cover-cap{visibility:hidden !important}
     if (only === "onionz" && STUDIOS.onionz && STUDIOS.onionz.desc) {
       STUDIOS.onionz.desc = STUDIOS.onionz.desc.replace(/카리타스처럼\s*/g, "");
     }
+    if (TRANSFER && only === "onionz") applyTransferMode();
     document.documentElement.classList.add("only-ready");
+  }
+
+  /* ───────── 양도 전용(data-transfer, onionz.html) ─────────
+     월 요금(34~39만·VIP 65만)과 호실별 입주 상태·구체적 공실 수는 양도 문의용 페이지에
+     드러내지 않는다. 입주 현황은 "약 13개실 입주 중 · 공실 여부는 매달 달라질 수 있음"으로만 안내한다. */
+  function applyTransferMode(){
+    var b = STUDIOS.onionz;
+    b.rooms.forEach(function(r){
+      delete r.fee; delete r.normal; delete r.special; delete r.status;
+    });
+    b.tabLine = "지상 8층 중 4층 · 72평 · 16개실";
+    b.meta = b.meta.filter(function(row){ return row[0] !== "현황"; });
+    b.meta.push(["현황", "<strong>약 13개실</strong> 입주 중 · 공실 여부는 매달 달라질 수 있습니다"]);
+
+    /* 입주 가능 수·요금을 담은 UI는 DOM에서 아예 걷어 낸다. */
+    function kill(sel){
+      Array.prototype.slice.call(document.querySelectorAll(sel)).forEach(function(el){
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+      });
+    }
+    kill(".filter-row");
+    kill("#ledger");
+    Array.prototype.slice.call(document.querySelectorAll(".plan-legend li")).forEach(function(li){
+      var t = (li.textContent || "").replace(/\s+/g, "");
+      if (t === "입주가능" || t === "입주완료") li.parentNode.removeChild(li);
+    });
+  }
+
+  /* 도면(PLAN_LAYOUT)이 표시하는 창문 위치로 호실별 창문 유무를 읽는다 (양도 전용 페이지에서 사용). */
+  function transferWinLabel(no){
+    var L = PLAN_LAYOUT.onionz;
+    for (var i = 0; i < L.rooms.length; i++) {
+      var o = L.rooms[i];
+      if (o.no !== no) continue;
+      if (no === "16") return { has: true, high: false, label: "외부 창문(독립형)", short: "외부 창문" };
+      var high = false, has = false;
+      (o.win || []).forEach(function(w){ has = true; if (w[1]) high = true; });
+      if (!has) return { has: false, high: false, label: "없음 (일반실)", short: "창문 없음" };
+      return high
+        ? { has: true, high: true, label: "높은 창(H.Window)", short: "H.Window" }
+        : { has: true, high: false, label: "창문 있음", short: "창문" };
+    }
+    return { has: false, high: false, label: "전화 문의", short: "" };
   }
 
   /* 스마트플레이스 등 외부 링크로 지점을 지정해 들어오면 그 지점을 먼저 연다.
@@ -2337,7 +2398,7 @@ html[data-only]:not(.only-ready) #cover-cap{visibility:hidden !important}
 
   var state = {
     branch: ONLY || urlBranch || (store.get("branch") === "onionz" ? "onionz" : "caritas"),
-    vacantOnly: store.get("vacantOnly") !== "0",
+    vacantOnly: TRANSFER ? false : store.get("vacantOnly") !== "0",
     selected: {
       caritas: store.get("sel.caritas"),
       onionz: store.get("sel.onionz")
@@ -2445,7 +2506,7 @@ html[data-only]:not(.only-ready) #cover-cap{visibility:hidden !important}
   function renderIntro(){
     var b = STUDIOS[state.branch];
     var total = b.rooms.length;
-    var open = vacantCount(state.branch);
+    var open = TRANSFER ? 0 : vacantCount(state.branch);
     var html = '<div class="studio-intro">' +
       '<div>' +
         '<h3>' + b.name + '</h3>' +
@@ -2456,7 +2517,7 @@ html[data-only]:not(.only-ready) #cover-cap{visibility:hidden !important}
         b.meta.map(function(row){
           return '<div><dt>' + row[0] + '</dt><dd>' + row[1] + '</dd></div>';
         }).join("") +
-        '<div><dt>현황</dt><dd>' + total + '개실 중 <strong>' + open + '개실</strong> 입주 가능</dd></div>' +
+        (TRANSFER ? '' : '<div><dt>현황</dt><dd>' + total + '개실 중 <strong>' + open + '개실</strong> 입주 가능</dd></div>') +
       '</dl>' +
     '</div>';
     els.intro.innerHTML = html;
@@ -2548,6 +2609,14 @@ html[data-only]:not(.only-ready) #cover-cap{visibility:hidden !important}
     var parts = [];
 
     function roomAria(r){
+      if (TRANSFER) {
+        var wl = transferWinLabel(r.no);
+        var tname = r.type ? typeText(r) : (wl.has ? "창문방" : "일반실");
+        var ts = r.no + "번 " + tname;
+        if (r.size) ts += ", " + r.size.split("×").join(" × ") + " 미터";
+        ts += ", 창문 " + (r.window || wl.label) + ", 눌러서 상세 보기";
+        return ts;
+      }
       var vacant = r.status === "vacant";
       var s = r.no + "번 " + (r.type ? typeText(r) : "호실");
       if (r.size) s += ", " + r.size.split("×").join(" × ") + " 미터";
@@ -2613,9 +2682,9 @@ html[data-only]:not(.only-ready) #cover-cap{visibility:hidden !important}
       var r = findRoom(b.key, o.no);
       if (!r) return "";
       var vacant = r.status === "vacant";
-      var locked = state.vacantOnly && !vacant;
+      var locked = !TRANSFER && state.vacantOnly && !vacant;
       var selected = selectedNo === r.no && !locked;
-      var cls = "room " + (vacant ? "is-vacant" : "is-occupied");
+      var cls = TRANSFER ? "room is-transfer" : "room " + (vacant ? "is-vacant" : "is-occupied");
       if (locked) cls += " is-locked";
       if (selected) cls += " is-selected";
       if (o.annex) cls += " is-annex";
@@ -2624,6 +2693,15 @@ html[data-only]:not(.only-ready) #cover-cap{visibility:hidden !important}
       var noSize = o.noSize || L.noSize;
       var subSize = o.subSize || L.subSize;
       var subs = o.sub ? (Array.isArray(o.sub) ? o.sub : [o.sub]) : [];
+      if (TRANSFER) {
+        if (o.no === "16") {
+          subs = ["VIP 단독룸", r.size || "", "외부 창문"];
+          subSize = 15;
+        } else {
+          subs = [r.size || "", transferWinLabel(o.no).short].filter(Boolean);
+          subSize = 16;
+        }
+      }
       var lineH = subSize * 1.22;
       var blockH = noSize + (subs.length ? subs.length * lineH + 4 : 0);
       var noY = cy - blockH / 2 + noSize * 0.78;
@@ -2775,8 +2853,33 @@ html[data-only]:not(.only-ready) #cover-cap{visibility:hidden !important}
       els.sheet.innerHTML = '<div class="sheet-empty">' +
         '<span class="empty-rule" aria-hidden="true"></span>' +
         '<h3>호실을 선택해 주세요</h3>' +
-        '<p>배치도나 호실 요금표에서 방을 누르면 크기·창문·방음 특징·월 요금이 이곳에 표시됩니다.</p>' +
+        '<p>' + (TRANSFER
+          ? "배치도에서 방을 누르면 크기·창문·방음 특징·시설이 이곳에 표시됩니다."
+          : "배치도나 호실 요금표에서 방을 누르면 크기·창문·방음 특징·월 요금이 이곳에 표시됩니다.") + '</p>' +
       '</div>';
+      return;
+    }
+    var vacant = r.status === "vacant";
+    if (TRANSFER) {
+      var wl = transferWinLabel(r.no);
+      var sheetType = r.type ? typeText(r) : (wl.has ? "창문방" : "일반실");
+      els.sheet.innerHTML = '<div class="sheet-top">' +
+          '<div>' +
+            '<p class="sheet-branch">' + b.name + '</p>' +
+            '<p class="sheet-title">' +
+              '<span class="sheet-no">' + r.no + '<span class="sheet-unit">번</span></span>' +
+              '<span class="sheet-type">' + sheetType + '</span>' +
+            '</p>' +
+          '</div>' +
+        '</div>' +
+        '<dl class="sheet-specs">' +
+          '<div><dt>크기</dt><dd class="mono">' + sizeText(r) + '</dd></div>' +
+          '<div><dt>유형</dt><dd>' + sheetType + '</dd></div>' +
+          '<div><dt>창문</dt><dd>' + (r.window || wl.label) + '</dd></div>' +
+          '<div><dt>방음 특징</dt><dd>' + b.sound + '</dd></div>' +
+          '<div><dt>시설</dt><dd>' + b.facilities + '</dd></div>' +
+        '</dl>' +
+        '<p class="sheet-foot">호실별 입주 여부는 매달 달라질 수 있습니다. 현재 공실 현황은 전화로 확인해 주세요.</p>';
       return;
     }
     var vacant = r.status === "vacant";
@@ -2814,6 +2917,18 @@ html[data-only]:not(.only-ready) #cover-cap{visibility:hidden !important}
   function updateBar(){
     var b = STUDIOS[state.branch];
     var r = findRoom(b.key, state.selected[b.key]);
+    if (TRANSFER) {
+      if (!r) {
+        els.bar1.textContent = "호실을 선택해 주세요";
+        els.bar2.textContent = "현재 약 13개실 입주 중 · 공실 여부는 매달 달라질 수 있습니다";
+        return;
+      }
+      var twl = transferWinLabel(r.no);
+      var ttname = r.type ? typeText(r) : (twl.has ? "창문방" : "일반실");
+      els.bar1.textContent = b.shortName + " " + r.no + "번 · " + (r.size ? r.size + "m " : "") + ttname;
+      els.bar2.textContent = "창문: " + (r.window || twl.label) + " · 입주 여부는 매달 변동";
+      return;
+    }
     if (!r) {
       els.bar1.textContent = "호실을 선택해 주세요";
       els.bar2.textContent = ONLY
@@ -2835,6 +2950,7 @@ html[data-only]:not(.only-ready) #cover-cap{visibility:hidden !important}
   }
 
   function renderFilter(){
+    if (!els.filter || TRANSFER) return;
     els.filter.checked = state.vacantOnly;
     var b = STUDIOS[state.branch];
     var shown = b.rooms.filter(function(r){ return !state.vacantOnly || r.status === "vacant"; }).length;
@@ -2849,10 +2965,10 @@ html[data-only]:not(.only-ready) #cover-cap{visibility:hidden !important}
       renderGallery();
       galleryBranch = state.branch;
     }
-    renderFilter();
+    if (!TRANSFER) renderFilter();
     renderPlan();
     renderSheet();
-    renderLedger();
+    if (!TRANSFER) renderLedger();
     updateBar();
   }
 
@@ -2871,11 +2987,13 @@ html[data-only]:not(.only-ready) #cover-cap{visibility:hidden !important}
         g.setAttribute("aria-pressed", on ? "true" : "false");
       });
     }
-    Array.prototype.forEach.call(els.ledgerList.querySelectorAll(".ledger-row"), function(btn){
-      var on = btn.getAttribute("data-no") === no;
-      btn.classList.toggle("is-selected", on);
-      btn.setAttribute("aria-pressed", on ? "true" : "false");
-    });
+    if (els.ledgerList) {
+      Array.prototype.forEach.call(els.ledgerList.querySelectorAll(".ledger-row"), function(btn){
+        var on = btn.getAttribute("data-no") === no;
+        btn.classList.toggle("is-selected", on);
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    }
     renderSheet();
     updateBar();
   }
@@ -2935,11 +3053,13 @@ html[data-only]:not(.only-ready) #cover-cap{visibility:hidden !important}
     });
   });
 
-  els.filter.addEventListener("change", function(e){
-    state.vacantOnly = !!e.target.checked;
-    store.set("vacantOnly", state.vacantOnly ? "1" : "0");
-    renderStudio();
-  });
+  if (els.filter) {
+    els.filter.addEventListener("change", function(e){
+      state.vacantOnly = !!e.target.checked;
+      store.set("vacantOnly", state.vacantOnly ? "1" : "0");
+      renderStudio();
+    });
+  }
 
   if (els.plan) {
     els.plan.addEventListener("click", function(e){
@@ -2956,11 +3076,13 @@ html[data-only]:not(.only-ready) #cover-cap{visibility:hidden !important}
     });
   }
 
-  els.ledgerList.addEventListener("click", function(e){
-    var btn = e.target.closest ? e.target.closest(".ledger-row") : null;
-    if (!btn) return;
-    selectRoom(btn.getAttribute("data-no"));
-  });
+  if (els.ledgerList) {
+    els.ledgerList.addEventListener("click", function(e){
+      var btn = e.target.closest ? e.target.closest(".ledger-row") : null;
+      if (!btn) return;
+      selectRoom(btn.getAttribute("data-no"));
+    });
+  }
 
   function goStudios(){
     var target = document.getElementById("studios");
